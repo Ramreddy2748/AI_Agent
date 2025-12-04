@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ascendo AI Community Jobs</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100">
+    <div class="max-w-4xl mx-auto mt-10 p-6 bg-white shadow-lg rounded-lg">
+
+        <h1 class="text-3xl font-bold mb-2">Ascendo AI Community Jobs Agent</h1>
+
+        <!-- Last Refresh -->
+        <p id="refreshTime" class="text-gray-600 mb-6">
+            ⏳ Loading last refresh time...
+        </p>
+
+        <!-- 1. Search by Title -->
+        <div class="mb-6">
+            <label class="font-medium text-gray-700">Job Title / Keyword</label>
+            <input 
+                id="jobTitle" 
+                type="text" 
+                placeholder="e.g. ML Intern, Field Service Technician..."
+                class="border rounded w-full p-2 mt-1"
+            />
+        </div>
+
+        <!-- 2. Add Source Section -->
+        <div class="bg-gray-50 p-4 rounded-lg border mb-6">
+            <h2 class="text-xl font-semibold mb-3">Add Job Source</h2>
+
+            <div class="mb-3">
+                <label class="font-medium text-gray-700">Source URL:</label>
+                <input 
+                    id="sourceUrl"
+                    type="text" 
+                    placeholder="Paste LinkedIn/Company/RSS/API URL..."
+                    class="border rounded w-full p-2 mt-1"
+                />
+            </div>
+
+            <div class="mb-3">
+                <label class="font-medium text-gray-700">Source Type:</label>
+                <select id="sourceType" class="border p-2 rounded w-full mt-1">
+                    <option value="linkedin">LinkedIn</option>
+                    <option value="rss">RSS Feed</option>
+                    <option value="company">Company Careers Page</option>
+                    <option value="api">Job API</option>
+                </select>
+            </div>
+
+            <button 
+                onclick="addSource()" 
+                class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 w-full">
+                ➕ Add Source
+            </button>
+        </div>
+
+        <!-- Refresh Button -->
+        <button 
+            onclick="searchJobs()"
+            class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 w-full mb-6">
+            🔄 Search Jobs
+        </button>
+
+        <!-- Job List -->
+        <h2 class="text-2xl font-semibold mb-3">Job Results</h2>
+        <div id="jobList" class="mt-2">
+            <p class="text-gray-700">Fetching jobs...</p>
+        </div>
+    </div>
+
+<script>
+/* ----------------- LOAD LAST REFRESH TIME ----------------- */
+async function loadRefreshTime() {
+    let res = await fetch("/last-refresh");
+    let data = await res.json();
+
+    document.getElementById("refreshTime").innerHTML =
+        "🕒 Last refreshed at: <b>" + (data.last_refresh || "Not yet refreshed") + "</b>";
+}
+
+/* ----------------- LOAD JOBS ----------------- */
+async function loadJobs() {
+    let res = await fetch("/jobs");
+    let data = await res.json();
+    let jobs = data.jobs;
+
+    renderJobs(jobs);
+}
+
+/* ----------------- RENDER JOBS ----------------- */
+function renderJobs(jobs) {
+    let html = "";
+
+    if (!jobs.length) {
+        html = `<p class="text-gray-600 italic">No jobs found.</p>`;
+    }
+
+    jobs.forEach(job => {
+        html += `
+        <div class="border p-3 rounded mb-3 bg-gray-50">
+            <h2 class="text-lg font-semibold">${job.title}</h2>
+            <p class="text-gray-700">${job.company}</p>
+            <p class="text-gray-600">${job.location}</p>
+            <p class="text-sm italic">Source: ${job.source}</p>
+            <a class="text-blue-600 underline" href="${job.url}" target="_blank">View Job</a>
+        </div>`;
+    });
+
+    document.getElementById("jobList").innerHTML = html;
+}
+
+/* ----------------- ADD SOURCE ----------------- */
+async function addSource() {
+    let url = document.getElementById("sourceUrl").value;
+    let type = document.getElementById("sourceType").value;
+
+    if (!url) {
+        alert("Please enter a source URL.");
+        return;
+    }
+
+    await fetch(`/sources?url=${encodeURIComponent(url)}&type=${type}`, {
+        method: "POST"
+    });
+
+    alert("Source added successfully!");
+}
+
+/* ----------------- REFRESH NOW ----------------- */
+async function refreshNow() {
+    await fetch("/refresh-now", { method: "POST" });
+    loadRefreshTime();
+    loadJobs();
+}
+/* ----------------- SEARCH JOBS ----------------- */
+async function searchJobs() {
+    let keyword = document.getElementById("jobTitle").value;
+    let days = document.getElementById("daysFilter").value;
+    let visa = document.getElementById("visaFilter").checked;
+
+    let res = await fetch(`/search-jobs?keyword=${encodeURIComponent(keyword)}&days=${days}&visa=${visa}`);
+    let data = await res.json();
+
+    renderJobs(data.jobs);
+}
+
+/* ----------------- INIT ----------------- */
+loadRefreshTime();
+loadJobs();
+</script>
+
+</body>
+</html>

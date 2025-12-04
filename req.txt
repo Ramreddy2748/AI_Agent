@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+requests
+beautifulsoup4
+feedparser
+sqlalchemy
+pydantic
+apscheduler
+python-dotenv
+openai
