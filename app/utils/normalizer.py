@@ -1,3 +1,4 @@
+# app/utils/normalizer.py
 def normalize(job):
     title = job.get("title", "").lower()
 
